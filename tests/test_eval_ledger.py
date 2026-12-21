@@ -289,6 +289,25 @@ class TestCLI(unittest.TestCase):
             self.assertTrue(cmp_lines[0].startswith("metric,direction,baseline_mean"))
             self.assertTrue(any(line.startswith("accuracy,higher,") for line in cmp_lines[1:]))
 
+    def test_summary_command(self) -> None:
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(main(["summary", str(EXAMPLES / "baseline.json")]), 0)
+        self.assertIn("eval-ledger summary: v1.0.0-baseline", out.getvalue())
+        self.assertIn("accuracy", out.getvalue())
+
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(main(["summary", str(EXAMPLES / "candidate.json"), "--format", "markdown"]), 0)
+        self.assertIn("### eval-ledger summary: `v1.1.0-candidate`", out.getvalue())
+
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(main(["summary", str(EXAMPLES / "candidate.json"), "--format", "json"]), 0)
+        data = json.loads(out.getvalue())
+        self.assertEqual(data["pass_rate"], 1.0)
+        self.assertIn("rmse", data["metrics"])
+
 
 if __name__ == "__main__":
     unittest.main()

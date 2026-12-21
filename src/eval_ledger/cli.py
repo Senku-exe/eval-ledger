@@ -24,6 +24,9 @@ from .formatters import (
     format_history_json,
     format_history_markdown,
     format_history_table,
+    format_run_summary_json,
+    format_run_summary_markdown,
+    format_run_summary_table,
 )
 
 
@@ -58,6 +61,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     val = sub.add_parser("validate", help="Validate one or more run JSON files without recording them.")
     val.add_argument("run_files", nargs="+", help="Paths to run JSON files.")
+
+    summ = sub.add_parser("summary", help="Print aggregate per-metric statistics for a run JSON file.")
+    summ.add_argument("run_file", help="Path to run JSON file.")
+    summ.add_argument("--format", choices=("table", "markdown", "json"), default="table", help="Output format.")
 
     return parser
 
@@ -136,6 +143,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 else:
                     print(f"VALID: {file_arg} ({snap.run_id}, {snap.passed_cases}/{snap.total_cases} passed)")
             return 2 if failed else 0
+
+        if args.command == "summary":
+            snap = load_run(args.run_file)
+            if args.format == "markdown":
+                print(format_run_summary_markdown(snap))
+            elif args.format == "json":
+                print(format_run_summary_json(snap))
+            else:
+                print(format_run_summary_table(snap))
+            return 0
 
     except LedgerError as exc:
         print(f"error: {exc}", file=sys.stderr)
