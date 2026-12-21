@@ -1,0 +1,102 @@
+"""Output formatters for terminal tables, Markdown PR summaries, and JSON."""
+
+from __future__ import annotations
+
+import json
+from typing import Sequence
+
+from .core import ComparisonReport, RunSnapshot
+
+
+def _fmt_num(value: float) -> str:
+    return f"{value:.4f}".rstrip("0").rstrip(".") if abs(value) >= 1 else f"{value:.4g}"
+
+
+def _fmt_pct(value: float | None) -> str:
+    if value is None:
+        return "n/a"
+    sign = "+" if value > 0 else ""
+    return f"{sign}{value:.2f}%"
+
+
+def format_comparison_table(report: ComparisonReport) -> str:
+    """Format a comparison report as a plain-text terminal table."""
+    status = "REGRESSION DETECTED" if report.regressed else "PASS"
+    lines = [
+        f"eval-ledger comparison [{status}]",
+        f"  suite     : {report.suite}",
+        f"  baseline  : {report.baseline_run_id} (pass rate {report.baseline_pass_rate * 100:.1f}%)",
+        f"  candidate : {report.candidate_run_id} (pass rate {report.candidate_pass_rate * 100:.1f}%)",
+        "",
+    ]
+    if report.metrics:
+        header = f"{'Metric':<24} {'Dir':<6} {'Baseline':>10} {'Candidate':>10} {'Delta':>10} {'Status':<8}"
+        lines.append(header)
+        lines.append("-" * len(header))
+        for m in report.metrics:
+            flag = "FAIL" if m.regressed else "OK"
+            lines.append(
+                f"{m.name:<24} {m.direction:<6} {_fmt_num(m.baseline_mean):>10} "
+                f"{_fmt_num(m.candidate_mean):>10} {_fmt_pct(m.pct_change):>10} {flag:<8}"
+            )
+    if report.newly_failed:
+        lines.append("")
+        lines.append(f"Newly failing cases: {', '.join(report.newly_failed)}")
+    if report.newly_passed:
+        lines.append(f"Newly passing cases: {', '.join(report.newly_passed)}")
+    if report.reasons:
+        lines.append("")
+        lines.append("Reasons:")
+        for reason in report.reasons:
+            lines.append(f"  - {reason}")
+    return "\n".join(lines)
+
+
+def format_comparison_markdown(report: ComparisonReport) -> str:
+    """Format a comparison report as a GitHub-flavored Markdown PR summary."""
+    badge = "FAIL (Regression Detected)" if report.regressed else "PASS"
+    lines = [
+        f"### eval-ledger: {badge}",
+        "",
+        f"- **Suite:** `{report.suite}`",
+        f"- **Baseline → Candidate:** `{report.baseline_run_id}` → `{report.candidate_run_id}`",
+        f"- **Pass Rate:** {report.baseline_pass_rate * 100:.1f}% → {report.candidate_pass_rate * 100:.1f}% "
+        f"({report.pass_rate_delta * 100:+.1f} pp)",
+        "",
+    ]
+    if report.metrics:
+        lines.append("| Metric | Direction | Baseline | Candidate | Δ% | p95 (B → C) | Status |")
+        lines.append("| :--- | :---: | ---: | ---: | ---: | :---: | :---: |")
+        for m in report.metrics:
+            flag = "REGRESSED" if m.regressed else "OK"
+            lines.append(
+                f"| `{m.name}` | {m.direction} | {_fmt_num(m.baseline_mean)} | "
+                f"{_fmt_num(m.candidate_mean)} | {_fmt_pct(m.pct_change)} | "
+                f"{_fmt_num(m.baseline_p95)} → {_fmt_num(m.candidate_p95)} | {flag} |"
+            )
+    if report.newly_failed:
+        lines.append("")
+        lines.append(f"**Newly failing cases:** {', '.join(f'`{c}`' for c in report.newly_failed)}")
+    if report.newly_passed:
+        lines.append(f"**Newly passing cases:** {', '.join(f'`{c}`' for c in report.newly_passed)}")
+    return "\n".join(lines)
+
+
+def format_comparison_json(report: ComparisonReport) -> str:
+    """Format a comparison report as deterministic indented JSON."""
+    return json.dumps(report.to_dict(), indent=2, sort_keys=True)
+
+
+def format_history_table(entries: Sequence[RunSnapshot]) -> str:
+    """Format ledger history as a concise table."""
+    if not entries:
+        return "Ledger is empty."
+    header = f"{'#':>3}  {'Run ID':<22} {'Suite':<16} {'Pass':>10} {'Digest':<14} {'Timestamp'}"
+    lines = [header, "-" * len(header)]
+    for idx, entry in enumerate(entries, start=1):
+        passed = f"{entry.passed_cases}/{entry.total_cases}"
+        lines.append(
+            f"{idx:>3}  {entry.run_id:<22} {entry.suite:<16} {passed:>10} "
+            f"{entry.digest[:12]:<14} {entry.created_at}"
+        )
+    return "\n".join(lines)

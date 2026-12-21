@@ -1,0 +1,190 @@
+"""Unit tests for eval-ledger core, ledger integrity, formatters, and CLI."""
+
+from __future__ import annotations
+
+import io
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from eval_ledger.cli import main
+from eval_ledger.core import (
+    LedgerError,
+    append_ledger,
+    compare_runs,
+    infer_direction,
+    load_ledger,
+    load_run,
+    parse_run,
+    percentile,
+    verify_ledger,
+)
+from eval_ledger.formatters import format_comparison_markdown, format_comparison_table
+
+EXAMPLES = ROOT / "examples"
+
+
+class TestCoreStatsAndValidation(unittest.TestCase):
+    def test_percentile_interpolation(self) -> None:
+        self.assertEqual(percentile([42.0], 0.95), 42.0)
+        self.assertAlmostEqual(percentile([10.0, 20.0, 30.0, 40.0], 0.5), 25.0)
+        self.assertAlmostEqual(percentile([10.0, 20.0, 30.0, 40.0], 0.95), 38.5)
+        with self.assertRaises(LedgerError):
+            percentile([], 0.95)
+
+    def test_infer_direction_defaults_and_overrides(self) -> None:
+        self.assertEqual(infer_direction("accuracy"), "higher")
+        self.assertEqual(infer_direction("latency_ms"), "lower")
+        self.assertEqual(infer_direction("rmse"), "lower")
+        self.assertEqual(infer_direction("custom_loss"), "lower")
+        self.assertEqual(infer_direction("latency_ms", higher_is_better=["latency_ms"]), "higher")
+        self.assertEqual(infer_direction("score", lower_is_better=["score"]), "lower")
+
+    def test_parse_run_rejects_invalid_inputs(self) -> None:
+        with self.assertRaises(LedgerError):
+            parse_run({"run_id": "", "cases": []})
+        with self.assertRaises(LedgerError):
+            parse_run(
+                {
+                    "run_id": "r1",
+                    "cases": [
+                        {"id": "c1", "passed": True, "metrics": {"x": 1}},
+                        {"id": "c1", "passed": False, "metrics": {"x": 2}},
+                    ],
+                }
+            )
+        with self.assertRaises(LedgerError):
+            parse_run(
+                {
+                    "run_id": "r1",
+                    "cases": [{"id": "c1", "passed": True, "metrics": {"x": float("nan")}}],
+                }
+            )
+
+
+class TestLedgerChaining(unittest.TestCase):
+    def test_append_and_verify_chain(self) -> None:
+        baseline = load_run(EXAMPLES / "baseline.json")
+        candidate = load_run(EXAMPLES / "candidate.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger_path = Path(tmp) / "runs.jsonl"
+            s1 = append_ledger(ledger_path, baseline)
+            s2 = append_ledger(ledger_path, candidate)
+            self.assertEqual(s2.prev_digest, s1.digest)
+            ok, errors = verify_ledger(ledger_path)
+            self.assertTrue(ok, msg=errors)
+            self.assertEqual(len(load_ledger(ledger_path)), 2)
+
+            # Tamper with a single metric inside the first entry.
+            lines = ledger_path.read_text(encoding="utf-8").splitlines()
+            first = json.loads(lines[0])
+            first["cases"][0]["metrics"]["accuracy"] = 0.99
+            lines[0] = json.dumps(first)
+            ledger_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+            ok_after, errors_after = verify_ledger(ledger_path)
+            self.assertFalse(ok_after)
+            self.assertTrue(any("digest mismatch" in err for err in errors_after))
+
+
+class TestComparisonAndFormatting(unittest.TestCase):
+    def test_improvement_passes(self) -> None:
+        baseline = load_run(EXAMPLES / "baseline.json")
+        candidate = load_run(EXAMPLES / "candidate.json")
+        report = compare_runs(baseline, candidate, max_regression_pct=5.0)
+        self.assertFalse(report.regressed)
+        self.assertEqual(report.newly_failed, ())
+        self.assertEqual(report.newly_passed, ("citation-grounding",))
+        md = format_comparison_markdown(report)
+        self.assertIn("### eval-ledger: PASS", md)
+        self.assertIn("`citation-grounding`", md)
+
+    def test_regression_detected(self) -> None:
+        baseline = load_run(EXAMPLES / "baseline.json")
+        regressed = load_run(EXAMPLES / "candidate_regressed.json")
+        report = compare_runs(baseline, regressed, max_regression_pct=5.0)
+        self.assertTrue(report.regressed)
+        self.assertIn("peak-detect-raman", report.newly_failed)
+        table = format_comparison_table(report)
+        self.assertIn("REGRESSION DETECTED", table)
+        self.assertIn("FAIL", table)
+
+    def test_min_pass_rate_threshold(self) -> None:
+        baseline = load_run(EXAMPLES / "baseline.json")
+        candidate = load_run(EXAMPLES / "candidate.json")
+        report = compare_runs(baseline, candidate, min_pass_rate=1.0)
+        self.assertFalse(report.regressed)
+        strict = compare_runs(baseline, load_run(EXAMPLES / "candidate_regressed.json"), min_pass_rate=0.8)
+        self.assertTrue(strict.regressed)
+        self.assertTrue(any("below threshold" in r for r in strict.reasons))
+
+
+class TestCLI(unittest.TestCase):
+    def test_cli_record_history_verify_and_compare(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger_path = str(Path(tmp) / "eval.jsonl")
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(["record", str(EXAMPLES / "baseline.json"), "--ledger", ledger_path])
+            self.assertEqual(code, 0)
+            self.assertIn("Recorded v1.0.0-baseline", out.getvalue())
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(["verify", ledger_path])
+            self.assertEqual(code, 0)
+            self.assertIn("OK: verified 1 chained ledger entry", out.getvalue())
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(["history", ledger_path])
+            self.assertEqual(code, 0)
+            self.assertIn("v1.0.0-baseline", out.getvalue())
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(
+                    [
+                        "compare",
+                        str(EXAMPLES / "baseline.json"),
+                        str(EXAMPLES / "candidate.json"),
+                        "--format",
+                        "json",
+                    ]
+                )
+            self.assertEqual(code, 0)
+            payload = json.loads(out.getvalue())
+            self.assertFalse(payload["regressed"])
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(
+                    [
+                        "compare",
+                        str(EXAMPLES / "baseline.json"),
+                        str(EXAMPLES / "candidate_regressed.json"),
+                        "--format",
+                        "markdown",
+                    ]
+                )
+            self.assertEqual(code, 1)
+            self.assertIn("FAIL (Regression Detected)", out.getvalue())
+
+            err = io.StringIO()
+            with redirect_stderr(err):
+                code = main(["compare", str(Path(tmp) / "missing.json"), str(EXAMPLES / "candidate.json")])
+            self.assertEqual(code, 2)
+            self.assertIn("error:", err.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,107 @@
+"""Command-line interface for eval-ledger."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from typing import Sequence
+
+from .core import (
+    LedgerError,
+    append_ledger,
+    compare_runs,
+    load_ledger,
+    load_run,
+    verify_ledger,
+)
+from .formatters import (
+    format_comparison_json,
+    format_comparison_markdown,
+    format_comparison_table,
+    format_history_table,
+)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="eval-ledger",
+        description="Zero-dependency deterministic benchmark & eval regression ledger.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    rec = sub.add_parser("record", help="Validate and append a run snapshot to a hash-chained ledger.")
+    rec.add_argument("run_file", help="Path to run JSON file.")
+    rec.add_argument("--ledger", required=True, help="Path to JSONL ledger file.")
+
+    cmp_p = sub.add_parser("compare", help="Compare a candidate run against a baseline run.")
+    cmp_p.add_argument("baseline", help="Path to baseline run JSON file.")
+    cmp_p.add_argument("candidate", help="Path to candidate run JSON file.")
+    cmp_p.add_argument("--max-regression-pct", type=float, default=5.0, help="Allowed regression %% (default: 5.0).")
+    cmp_p.add_argument("--min-pass-rate", type=float, default=None, help="Minimum required pass rate (0.0–1.0).")
+    cmp_p.add_argument("--allow-new-failures", action="store_true", help="Do not fail solely on newly failing cases.")
+    cmp_p.add_argument("--higher-is-better", action="append", default=[], help="Force metric direction: higher.")
+    cmp_p.add_argument("--lower-is-better", action="append", default=[], help="Force metric direction: lower.")
+    cmp_p.add_argument("--format", choices=("table", "markdown", "json"), default="table", help="Output format.")
+
+    hist = sub.add_parser("history", help="Display recorded entries in a ledger.")
+    hist.add_argument("ledger", help="Path to JSONL ledger file.")
+
+    ver = sub.add_parser("verify", help="Verify SHA-256 chain integrity of a ledger.")
+    ver.add_argument("ledger", help="Path to JSONL ledger file.")
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "record":
+            snap = load_run(args.run_file)
+            sealed = append_ledger(args.ledger, snap)
+            print(
+                f"Recorded {sealed.run_id} ({sealed.passed_cases}/{sealed.total_cases} passed) "
+                f"-> {args.ledger} [digest: {sealed.digest[:12]}]"
+            )
+            return 0
+
+        if args.command == "compare":
+            baseline = load_run(args.baseline)
+            candidate = load_run(args.candidate)
+            report = compare_runs(
+                baseline,
+                candidate,
+                max_regression_pct=args.max_regression_pct,
+                min_pass_rate=args.min_pass_rate,
+                fail_on_new_failures=not args.allow_new_failures,
+                higher_is_better=args.higher_is_better,
+                lower_is_better=args.lower_is_better,
+            )
+            if args.format == "markdown":
+                print(format_comparison_markdown(report))
+            elif args.format == "json":
+                print(format_comparison_json(report))
+            else:
+                print(format_comparison_table(report))
+            return 1 if report.regressed else 0
+
+        if args.command == "history":
+            entries = load_ledger(args.ledger)
+            print(format_history_table(entries))
+            return 0
+
+        if args.command == "verify":
+            ok, errors = verify_ledger(args.ledger)
+            if ok:
+                entries = load_ledger(args.ledger)
+                print(f"OK: verified {len(entries)} chained ledger entr{'y' if len(entries) == 1 else 'ies'}.")
+                return 0
+            for err in errors:
+                print(f"ERROR: {err}", file=sys.stderr)
+            return 1
+
+    except LedgerError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    return 2

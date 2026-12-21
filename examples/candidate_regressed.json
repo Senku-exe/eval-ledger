@@ -1,0 +1,31 @@
+{
+  "run_id": "v1.1.0-regressed",
+  "suite": "speclab-agent-bench",
+  "created_at": "2026-12-21T11:00:00+00:00",
+  "metadata": {
+    "commit": "badc0de",
+    "python": "3.14"
+  },
+  "cases": [
+    {
+      "id": "baseline-removal-snr",
+      "passed": true,
+      "metrics": { "accuracy": 0.94, "latency_ms": 24.5, "rmse": 0.042 }
+    },
+    {
+      "id": "peak-detect-raman",
+      "passed": false,
+      "metrics": { "accuracy": 0.72, "latency_ms": 39.0, "rmse": 0.095 }
+    },
+    {
+      "id": "agent-tool-recovery",
+      "passed": true,
+      "metrics": { "accuracy": 0.87, "latency_ms": 510.0, "rmse": 0.055 }
+    },
+    {
+      "id": "citation-grounding",
+      "passed": false,
+      "metrics": { "accuracy": 0.70, "latency_ms": 420.0, "rmse": 0.130 }
+    }
+  ]
+}
