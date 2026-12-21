@@ -54,6 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
     cmp_p.add_argument("--max-regression-pct", type=float, default=None, help="Allowed regression %% (default: 5.0).")
     cmp_p.add_argument("--max-p95-regression-pct", type=float, default=None, help="Allowed p95 tail regression %%.")
     cmp_p.add_argument("--min-pass-rate", type=float, default=None, help="Minimum required pass rate (0.0–1.0).")
+    cmp_p.add_argument("--min-cases", type=int, default=None, help="Fail if candidate has fewer than N cases.")
     cmp_p.add_argument("--allow-new-failures", action="store_true", help="Do not fail solely on newly failing cases.")
     cmp_p.add_argument("--higher-is-better", action="append", default=[], help="Force metric direction: higher.")
     cmp_p.add_argument("--lower-is-better", action="append", default=[], help="Force metric direction: lower.")
@@ -120,6 +121,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                     raise LedgerError("Provide both baseline and candidate run files, or pass --ledger.")
                 baseline = load_run(args.baseline)
                 candidate = load_run(args.candidate)
+            if args.min_cases is not None and candidate.total_cases < args.min_cases:
+                raise LedgerError(
+                    f"Candidate run has {candidate.total_cases} case(s), below --min-cases {args.min_cases}."
+                )
             max_reg = args.max_regression_pct if args.max_regression_pct is not None else cfg.get("max_regression_pct", 5.0)
             max_p95 = args.max_p95_regression_pct if args.max_p95_regression_pct is not None else cfg.get("max_p95_regression_pct")
             min_pr = args.min_pass_rate if args.min_pass_rate is not None else cfg.get("min_pass_rate")

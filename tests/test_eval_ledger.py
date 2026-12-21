@@ -430,6 +430,13 @@ class TestCLI(unittest.TestCase):
             self.assertIn('<testsuite name="speclab-agent-bench" tests="4" failures="1"', xml)
             self.assertIn('name="citation-grounding"', xml)
 
+    def test_min_cases_guard(self) -> None:
+        err = io.StringIO()
+        with redirect_stderr(err):
+            code = main(["compare", str(EXAMPLES / "baseline.json"), str(EXAMPLES / "candidate.json"), "--min-cases", "10"])
+        self.assertEqual(code, 2)
+        self.assertIn("--min-cases 10", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
