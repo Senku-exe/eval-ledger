@@ -375,6 +375,33 @@ class TestCLI(unittest.TestCase):
         changes = {row["id"]: row["change"] for row in data["cases"]}
         self.assertEqual(changes["citation-grounding"], "fixed")
 
+    def test_max_p95_regression_guard(self) -> None:
+        base = parse_run(
+            {
+                "run_id": "b",
+                "cases": [
+                    {"id": "c1", "passed": True, "metrics": {"latency_ms": 10}},
+                    {"id": "c2", "passed": True, "metrics": {"latency_ms": 10}},
+                    {"id": "c3", "passed": True, "metrics": {"latency_ms": 10}},
+                ],
+            }
+        )
+        cand = parse_run(
+            {
+                "run_id": "c",
+                "cases": [
+                    {"id": "c1", "passed": True, "metrics": {"latency_ms": 5}},
+                    {"id": "c2", "passed": True, "metrics": {"latency_ms": 5}},
+                    {"id": "c3", "passed": True, "metrics": {"latency_ms": 20}},
+                ],
+            }
+        )
+        # Mean is unchanged (10.0), so mean-only passes while p95 guard catches tail spike!
+        self.assertFalse(compare_runs(base, cand, max_regression_pct=5.0).regressed)
+        strict = compare_runs(base, cand, max_regression_pct=5.0, max_p95_regression_pct=10.0)
+        self.assertTrue(strict.regressed)
+        self.assertTrue(any("p95 increased" in r for r in strict.reasons))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -306,6 +306,7 @@ def load_config(path: str | Path) -> dict[str, Any]:
 
     allowed = {
         "max_regression_pct",
+        "max_p95_regression_pct",
         "min_pass_rate",
         "fail_on_new_failures",
         "higher_is_better",
@@ -321,6 +322,11 @@ def load_config(path: str | Path) -> dict[str, Any]:
         if val < 0:
             raise LedgerError(f"{file_path}: max_regression_pct must be non-negative.")
         config["max_regression_pct"] = val
+    if "max_p95_regression_pct" in raw and raw["max_p95_regression_pct"] is not None:
+        val = _validate_number(raw["max_p95_regression_pct"], f"{file_path}: max_p95_regression_pct")
+        if val < 0:
+            raise LedgerError(f"{file_path}: max_p95_regression_pct must be non-negative.")
+        config["max_p95_regression_pct"] = val
     if "min_pass_rate" in raw and raw["min_pass_rate"] is not None:
         val = _validate_number(raw["min_pass_rate"], f"{file_path}: min_pass_rate")
         if not (0.0 <= val <= 1.0):
@@ -442,6 +448,7 @@ def compare_runs(
     candidate: RunSnapshot,
     *,
     max_regression_pct: float = 5.0,
+    max_p95_regression_pct: float | None = None,
     min_pass_rate: float | None = None,
     fail_on_new_failures: bool = True,
     higher_is_better: Iterable[str] = (),
@@ -450,6 +457,8 @@ def compare_runs(
     """Compare candidate against baseline and flag regressions."""
     if max_regression_pct < 0:
         raise LedgerError("max_regression_pct must be non-negative.")
+    if max_p95_regression_pct is not None and max_p95_regression_pct < 0:
+        raise LedgerError("max_p95_regression_pct must be non-negative.")
 
     base_cases = {c.case_id: c.passed for c in baseline.cases}
     cand_cases = {c.case_id: c.passed for c in candidate.cases}
@@ -499,6 +508,19 @@ def compare_runs(
             regressed = True
             reason = f"{name} increased from 0.0 to {c_mean:.4g}"
 
+        b_p95 = base_stats[name]["p95"]
+        c_p95 = cand_stats[name]["p95"]
+        if max_p95_regression_pct is not None and b_p95 != 0.0:
+            p95_pct = ((c_p95 - b_p95) / abs(b_p95)) * 100.0
+            if direction == "higher" and p95_pct < -max_p95_regression_pct:
+                regressed = True
+                p95_msg = f"{name} p95 dropped {abs(p95_pct):.2f}% (limit {max_p95_regression_pct:.2f}%)"
+                reason = f"{reason}; {p95_msg}" if reason else p95_msg
+            elif direction == "lower" and p95_pct > max_p95_regression_pct:
+                regressed = True
+                p95_msg = f"{name} p95 increased {p95_pct:.2f}% (limit {max_p95_regression_pct:.2f}%)"
+                reason = f"{reason}; {p95_msg}" if reason else p95_msg
+
         if regressed:
             reasons.append(reason)
 
@@ -510,8 +532,8 @@ def compare_runs(
                 candidate_mean=c_mean,
                 delta=delta,
                 pct_change=pct_change,
-                baseline_p95=base_stats[name]["p95"],
-                candidate_p95=cand_stats[name]["p95"],
+                baseline_p95=b_p95,
+                candidate_p95=c_p95,
                 regressed=regressed,
                 reason=reason,
             )

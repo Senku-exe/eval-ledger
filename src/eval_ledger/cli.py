@@ -49,6 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     cmp_p.add_argument("--ledger", default=None, help="Compare the last two recorded entries in a JSONL ledger.")
     cmp_p.add_argument("--suite", default=None, help="Filter --ledger entries to a specific suite name.")
     cmp_p.add_argument("--max-regression-pct", type=float, default=None, help="Allowed regression %% (default: 5.0).")
+    cmp_p.add_argument("--max-p95-regression-pct", type=float, default=None, help="Allowed p95 tail regression %%.")
     cmp_p.add_argument("--min-pass-rate", type=float, default=None, help="Minimum required pass rate (0.0–1.0).")
     cmp_p.add_argument("--allow-new-failures", action="store_true", help="Do not fail solely on newly failing cases.")
     cmp_p.add_argument("--higher-is-better", action="append", default=[], help="Force metric direction: higher.")
@@ -109,6 +110,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 baseline = load_run(args.baseline)
                 candidate = load_run(args.candidate)
             max_reg = args.max_regression_pct if args.max_regression_pct is not None else cfg.get("max_regression_pct", 5.0)
+            max_p95 = args.max_p95_regression_pct if args.max_p95_regression_pct is not None else cfg.get("max_p95_regression_pct")
             min_pr = args.min_pass_rate if args.min_pass_rate is not None else cfg.get("min_pass_rate")
             fail_new = False if args.allow_new_failures else cfg.get("fail_on_new_failures", True)
             higher = list(cfg.get("higher_is_better", [])) + list(args.higher_is_better)
@@ -117,6 +119,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 baseline,
                 candidate,
                 max_regression_pct=max_reg,
+                max_p95_regression_pct=max_p95,
                 min_pass_rate=min_pr,
                 fail_on_new_failures=fail_new,
                 higher_is_better=higher,
