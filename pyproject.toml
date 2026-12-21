@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "eval-ledger"
-version = "0.1.0"
+version = "0.2.0"
 description = "Zero-dependency deterministic benchmark & agent eval regression ledger for CI and reproducible research."
 readme = "README.md"
 license = {text = "MIT"}

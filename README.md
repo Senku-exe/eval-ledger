@@ -21,13 +21,25 @@ pip install -e .
 eval-ledger record examples/baseline.json --ledger runs.jsonl
 eval-ledger record examples/candidate.json --ledger runs.jsonl
 
-# Inspect history and verify integrity
-eval-ledger history runs.jsonl
+# Inspect history, verify integrity, and validate run files
+eval-ledger validate examples/baseline.json examples/candidate.json
+eval-ledger history runs.jsonl --format markdown
 eval-ledger verify runs.jsonl
 
 # Compare baseline vs candidate (terminal / markdown / json)
 eval-ledger compare examples/baseline.json examples/candidate.json
 eval-ledger compare examples/baseline.json examples/candidate_regressed.json --format markdown
+eval-ledger compare examples/baseline.json examples/candidate.json --config .eval-ledger.json
+```
+
+## GitHub Action Usage
+
+```yaml
+- uses: Senku-exe/eval-ledger@main
+  with:
+    baseline: examples/baseline.json
+    candidate: examples/candidate.json
+    max-regression-pct: "5.0"
 ```
 
 ## Run JSON Format
