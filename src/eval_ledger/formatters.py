@@ -192,3 +192,63 @@ def format_history_csv(entries: Sequence[RunSnapshot]) -> str:
             ]
         )
     return buf.getvalue().rstrip("\n")
+
+
+def format_run_summary_table(snapshot: RunSnapshot) -> str:
+    """Format aggregate per-metric statistics for a single run."""
+    lines = [
+        f"eval-ledger summary: {snapshot.run_id}",
+        f"  suite     : {snapshot.suite}",
+        f"  cases     : {snapshot.passed_cases}/{snapshot.total_cases} passed ({snapshot.pass_rate * 100:.1f}%)",
+        f"  timestamp : {snapshot.created_at}",
+        "",
+    ]
+    stats = snapshot.summary_stats()
+    if stats:
+        header = f"{'Metric':<24} {'N':>4} {'Mean':>10} {'Median':>10} {'p95':>10} {'Min':>10} {'Max':>10}"
+        lines.append(header)
+        lines.append("-" * len(header))
+        for name, row in stats.items():
+            lines.append(
+                f"{name:<24} {int(row['count']):>4} {_fmt_num(row['mean']):>10} "
+                f"{_fmt_num(row['median']):>10} {_fmt_num(row['p95']):>10} "
+                f"{_fmt_num(row['min']):>10} {_fmt_num(row['max']):>10}"
+            )
+    return "\n".join(lines)
+
+
+def format_run_summary_markdown(snapshot: RunSnapshot) -> str:
+    """Format aggregate per-metric statistics as Markdown."""
+    lines = [
+        f"### eval-ledger summary: `{snapshot.run_id}`",
+        "",
+        f"- **Suite:** `{snapshot.suite}`",
+        f"- **Pass Rate:** {snapshot.passed_cases}/{snapshot.total_cases} ({snapshot.pass_rate * 100:.1f}%)",
+        f"- **Timestamp:** {snapshot.created_at}",
+        "",
+    ]
+    stats = snapshot.summary_stats()
+    if stats:
+        lines.append("| Metric | N | Mean | Median | p95 | Min | Max |")
+        lines.append("| :--- | ---: | ---: | ---: | ---: | ---: | ---: |")
+        for name, row in stats.items():
+            lines.append(
+                f"| `{name}` | {int(row['count'])} | {_fmt_num(row['mean'])} | "
+                f"{_fmt_num(row['median'])} | {_fmt_num(row['p95'])} | "
+                f"{_fmt_num(row['min'])} | {_fmt_num(row['max'])} |"
+            )
+    return "\n".join(lines)
+
+
+def format_run_summary_json(snapshot: RunSnapshot) -> str:
+    """Format aggregate per-metric statistics as JSON."""
+    payload = {
+        "run_id": snapshot.run_id,
+        "suite": snapshot.suite,
+        "created_at": snapshot.created_at,
+        "passed_cases": snapshot.passed_cases,
+        "total_cases": snapshot.total_cases,
+        "pass_rate": snapshot.pass_rate,
+        "metrics": snapshot.summary_stats(),
+    }
+    return json.dumps(payload, indent=2, sort_keys=True)
