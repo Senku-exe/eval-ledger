@@ -45,6 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
     cmp_p.add_argument("baseline", nargs="?", default=None, help="Path to baseline run JSON file.")
     cmp_p.add_argument("candidate", nargs="?", default=None, help="Path to candidate run JSON file.")
     cmp_p.add_argument("--ledger", default=None, help="Compare the last two recorded entries in a JSONL ledger.")
+    cmp_p.add_argument("--suite", default=None, help="Filter --ledger entries to a specific suite name.")
     cmp_p.add_argument("--max-regression-pct", type=float, default=None, help="Allowed regression %% (default: 5.0).")
     cmp_p.add_argument("--min-pass-rate", type=float, default=None, help="Minimum required pass rate (0.0–1.0).")
     cmp_p.add_argument("--allow-new-failures", action="store_true", help="Do not fail solely on newly failing cases.")
@@ -55,6 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     hist = sub.add_parser("history", help="Display recorded entries in a ledger.")
     hist.add_argument("ledger", help="Path to JSONL ledger file.")
+    hist.add_argument("--suite", default=None, help="Filter ledger entries to a specific suite name.")
     hist.add_argument("--format", choices=("table", "markdown", "json", "csv"), default="table", help="Output format.")
 
     ver = sub.add_parser("verify", help="Verify SHA-256 chain integrity of a ledger.")
@@ -89,6 +91,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.baseline or args.candidate:
                     raise LedgerError("Cannot combine --ledger with positional baseline/candidate paths.")
                 entries = load_ledger(args.ledger)
+                if args.suite:
+                    entries = [e for e in entries if e.suite == args.suite]
                 if len(entries) < 2:
                     raise LedgerError(f"{args.ledger}: need at least 2 recorded entries to compare.")
                 baseline, candidate = entries[-2], entries[-1]
@@ -123,6 +127,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.command == "history":
             entries = load_ledger(args.ledger)
+            if args.suite:
+                entries = [e for e in entries if e.suite == args.suite]
             if args.format == "markdown":
                 print(format_history_markdown(entries))
             elif args.format == "json":
