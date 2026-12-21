@@ -329,6 +329,32 @@ class TestCLI(unittest.TestCase):
             self.assertIn("v1.0.0-baseline", out.getvalue())
             self.assertIn("v1.1.0-candidate", out.getvalue())
 
+    def test_suite_filter_on_history_and_compare(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger_path = str(Path(tmp) / "multi_suite.jsonl")
+            other_path = Path(tmp) / "other_suite.json"
+            other_data = json.loads((EXAMPLES / "baseline.json").read_text(encoding="utf-8"))
+            other_data["run_id"] = "other-run-1"
+            other_data["suite"] = "other-suite"
+            other_path.write_text(json.dumps(other_data), encoding="utf-8")
+
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["record", str(EXAMPLES / "baseline.json"), "--ledger", ledger_path]), 0)
+                self.assertEqual(main(["record", str(other_path), "--ledger", ledger_path]), 0)
+                self.assertEqual(main(["record", str(EXAMPLES / "candidate.json"), "--ledger", ledger_path]), 0)
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["history", ledger_path, "--suite", "other-suite"]), 0)
+            self.assertIn("other-run-1", out.getvalue())
+            self.assertNotIn("v1.0.0-baseline", out.getvalue())
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["compare", "--ledger", ledger_path, "--suite", "speclab-agent-bench"]), 0)
+            self.assertIn("v1.0.0-baseline", out.getvalue())
+            self.assertIn("v1.1.0-candidate", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
