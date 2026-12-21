@@ -21,6 +21,7 @@ from eval_ledger.core import (
     append_ledger,
     compare_runs,
     infer_direction,
+    load_config,
     load_ledger,
     load_run,
     parse_run,
@@ -198,6 +199,42 @@ class TestCLI(unittest.TestCase):
                 code = main(["compare", str(Path(tmp) / "missing.json"), str(EXAMPLES / "candidate.json")])
             self.assertEqual(code, 2)
             self.assertIn("error:", err.getvalue())
+
+    def test_config_file_defaults_and_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = Path(tmp) / ".eval-ledger.json"
+            cfg_path.write_text(
+                json.dumps(
+                    {
+                        "max_regression_pct": 1.0,
+                        "min_pass_rate": 0.9,
+                        "fail_on_new_failures": True,
+                        "lower_is_better": ["rmse"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            cfg = load_config(cfg_path)
+            self.assertEqual(cfg["max_regression_pct"], 1.0)
+            self.assertEqual(cfg["min_pass_rate"], 0.9)
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(
+                    [
+                        "compare",
+                        str(EXAMPLES / "baseline.json"),
+                        str(EXAMPLES / "candidate_regressed.json"),
+                        "--config",
+                        str(cfg_path),
+                    ]
+                )
+            self.assertEqual(code, 1)
+
+            bad_cfg = Path(tmp) / "bad.json"
+            bad_cfg.write_text(json.dumps({"unknown_flag": 123}), encoding="utf-8")
+            with self.assertRaises(LedgerError):
+                load_config(bad_cfg)
 
 
 if __name__ == "__main__":
