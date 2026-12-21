@@ -2,6 +2,14 @@
 
 All notable changes to **eval-ledger** are documented in this file.
 
+## [0.5.0] - 2026-12-21
+
+### Added
+- `eval-ledger export-junit <run_file> [--output PATH]` for JUnit XML CI reports.
+- `--min-cases N` guard on `eval-ledger compare`.
+- `eval-ledger list-suites <runs.jsonl>` listing suites and run counts.
+- `--fail-on-missing-cases` guard rejecting candidate runs that drop baseline cases.
+
 ## [0.4.0] - 2026-12-21
 
 ### Added

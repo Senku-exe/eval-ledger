@@ -29,4 +29,4 @@ __all__ = [
     "load_run",
     "verify_ledger",
 ]
-__version__ = "0.4.0"
+__version__ = "0.5.0"

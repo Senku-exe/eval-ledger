@@ -26,10 +26,12 @@ eval-ledger init-config
 eval-ledger validate examples/baseline.json examples/candidate.json
 eval-ledger summary examples/baseline.json --format markdown
 eval-ledger history runs.jsonl --suite speclab-agent-bench --format csv
+eval-ledger list-suites runs.jsonl
+eval-ledger export-junit examples/baseline.json --output report.xml
 eval-ledger verify runs.jsonl
 
 # Compare baseline vs candidate (terminal / markdown / json / csv)
-eval-ledger compare examples/baseline.json examples/candidate.json --max-p95-regression-pct 10
+eval-ledger compare examples/baseline.json examples/candidate.json --max-p95-regression-pct 10 --min-cases 4 --fail-on-missing-cases
 eval-ledger diff-cases examples/baseline.json examples/candidate_regressed.json
 eval-ledger compare --ledger runs.jsonl --suite speclab-agent-bench --format markdown
 eval-ledger compare examples/baseline.json examples/candidate.json --config .eval-ledger.json
