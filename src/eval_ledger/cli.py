@@ -18,6 +18,8 @@ from .formatters import (
     format_comparison_json,
     format_comparison_markdown,
     format_comparison_table,
+    format_history_json,
+    format_history_markdown,
     format_history_table,
 )
 
@@ -45,6 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     hist = sub.add_parser("history", help="Display recorded entries in a ledger.")
     hist.add_argument("ledger", help="Path to JSONL ledger file.")
+    hist.add_argument("--format", choices=("table", "markdown", "json"), default="table", help="Output format.")
 
     ver = sub.add_parser("verify", help="Verify SHA-256 chain integrity of a ledger.")
     ver.add_argument("ledger", help="Path to JSONL ledger file.")
@@ -87,7 +90,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.command == "history":
             entries = load_ledger(args.ledger)
-            print(format_history_table(entries))
+            if args.format == "markdown":
+                print(format_history_markdown(entries))
+            elif args.format == "json":
+                print(format_history_json(entries))
+            else:
+                print(format_history_table(entries))
             return 0
 
         if args.command == "verify":

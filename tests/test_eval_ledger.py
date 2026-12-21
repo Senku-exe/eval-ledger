@@ -152,6 +152,20 @@ class TestCLI(unittest.TestCase):
 
             out = io.StringIO()
             with redirect_stdout(out):
+                code = main(["history", ledger_path, "--format", "markdown"])
+            self.assertEqual(code, 0)
+            self.assertIn("| `v1.0.0-baseline` |", out.getvalue())
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(["history", ledger_path, "--format", "json"])
+            self.assertEqual(code, 0)
+            hist_payload = json.loads(out.getvalue())
+            self.assertEqual(len(hist_payload), 1)
+            self.assertEqual(hist_payload[0]["run_id"], "v1.0.0-baseline")
+
+            out = io.StringIO()
+            with redirect_stdout(out):
                 code = main(
                     [
                         "compare",
