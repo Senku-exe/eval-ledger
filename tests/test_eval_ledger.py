@@ -258,6 +258,37 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("INVALID:", err.getvalue())
 
+    def test_csv_export_formats(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger_path = str(Path(tmp) / "csv_eval.jsonl")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["record", str(EXAMPLES / "baseline.json"), "--ledger", ledger_path]), 0)
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(["history", ledger_path, "--format", "csv"])
+            self.assertEqual(code, 0)
+            lines = out.getvalue().strip().splitlines()
+            self.assertEqual(lines[0], "index,run_id,suite,passed_cases,total_cases,pass_rate,digest,created_at")
+            self.assertIn("v1.0.0-baseline", lines[1])
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(
+                    [
+                        "compare",
+                        str(EXAMPLES / "baseline.json"),
+                        str(EXAMPLES / "candidate.json"),
+                        "--format",
+                        "csv",
+                    ]
+                )
+            self.assertEqual(code, 0)
+            cmp_lines = out.getvalue().strip().splitlines()
+            self.assertTrue(cmp_lines[0].startswith("metric,direction,baseline_mean"))
+            self.assertTrue(any(line.startswith("accuracy,higher,") for line in cmp_lines[1:]))
+
 
 if __name__ == "__main__":
     unittest.main()
