@@ -459,6 +459,21 @@ class TestCLI(unittest.TestCase):
                 ["alpha-bench (1 run)", "speclab-agent-bench (2 runs)"],
             )
 
+    def test_fail_on_missing_cases_guard(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            truncated = Path(tmp) / "truncated.json"
+            data = json.loads((EXAMPLES / "candidate.json").read_text(encoding="utf-8"))
+            data["cases"] = data["cases"][:2]
+            truncated.write_text(json.dumps(data), encoding="utf-8")
+
+            err = io.StringIO()
+            with redirect_stderr(err):
+                code = main(
+                    ["compare", str(EXAMPLES / "baseline.json"), str(truncated), "--fail-on-missing-cases"]
+                )
+            self.assertEqual(code, 2)
+            self.assertIn("missing baseline case(s)", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
