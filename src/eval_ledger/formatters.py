@@ -100,3 +100,38 @@ def format_history_table(entries: Sequence[RunSnapshot]) -> str:
             f"{entry.digest[:12]:<14} {entry.created_at}"
         )
     return "\n".join(lines)
+
+
+def format_history_markdown(entries: Sequence[RunSnapshot]) -> str:
+    """Format ledger history as a Markdown table."""
+    if not entries:
+        return "Ledger is empty."
+    lines = [
+        "| # | Run ID | Suite | Pass Rate | Digest | Timestamp |",
+        "| ---: | :--- | :--- | ---: | :--- | :--- |",
+    ]
+    for idx, entry in enumerate(entries, start=1):
+        lines.append(
+            f"| {idx} | `{entry.run_id}` | `{entry.suite}` | "
+            f"{entry.passed_cases}/{entry.total_cases} ({entry.pass_rate * 100:.1f}%) | "
+            f"`{entry.digest[:12]}` | {entry.created_at} |"
+        )
+    return "\n".join(lines)
+
+
+def format_history_json(entries: Sequence[RunSnapshot]) -> str:
+    """Format ledger history as deterministic JSON."""
+    payload = [
+        {
+            "run_id": e.run_id,
+            "suite": e.suite,
+            "created_at": e.created_at,
+            "passed_cases": e.passed_cases,
+            "total_cases": e.total_cases,
+            "pass_rate": e.pass_rate,
+            "prev_digest": e.prev_digest,
+            "digest": e.digest,
+        }
+        for e in entries
+    ]
+    return json.dumps(payload, indent=2, sort_keys=True)
