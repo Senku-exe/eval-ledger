@@ -402,6 +402,25 @@ class TestCLI(unittest.TestCase):
         self.assertTrue(strict.regressed)
         self.assertTrue(any("p95 increased" in r for r in strict.reasons))
 
+    def test_init_config_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / ".eval-ledger.json"
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["init-config", "--output", str(dest)]), 0)
+            self.assertTrue(dest.exists())
+            cfg = load_config(dest)
+            self.assertEqual(cfg["max_regression_pct"], 5.0)
+            self.assertEqual(cfg["max_p95_regression_pct"], 10.0)
+
+            err = io.StringIO()
+            with redirect_stderr(err):
+                self.assertEqual(main(["init-config", "--output", str(dest)]), 2)
+            self.assertIn("already exists", err.getvalue())
+
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["init-config", "--output", str(dest), "--force"]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

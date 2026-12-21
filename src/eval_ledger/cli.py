@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from pathlib import Path
 from typing import Sequence
 
 from .core import (
@@ -76,6 +78,10 @@ def build_parser() -> argparse.ArgumentParser:
     diff_p.add_argument("baseline", help="Path to baseline run JSON file.")
     diff_p.add_argument("candidate", help="Path to candidate run JSON file.")
     diff_p.add_argument("--format", choices=("table", "json"), default="table", help="Output format.")
+
+    init_p = sub.add_parser("init-config", help="Write a starter .eval-ledger.json configuration file.")
+    init_p.add_argument("--output", default=".eval-ledger.json", help="Destination path (default: .eval-ledger.json).")
+    init_p.add_argument("--force", action="store_true", help="Overwrite an existing config file.")
 
     return parser
 
@@ -188,6 +194,23 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(format_case_diff_json(baseline, candidate))
             else:
                 print(format_case_diff_table(baseline, candidate))
+            return 0
+
+        if args.command == "init-config":
+            dest = Path(args.output)
+            if dest.exists() and not args.force:
+                raise LedgerError(f"{dest} already exists. Pass --force to overwrite.")
+            starter = {
+                "max_regression_pct": 5.0,
+                "max_p95_regression_pct": 10.0,
+                "min_pass_rate": 0.9,
+                "fail_on_new_failures": True,
+                "higher_is_better": [],
+                "lower_is_better": [],
+            }
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(json.dumps(starter, indent=2) + "\n", encoding="utf-8")
+            print(f"Wrote starter config -> {dest}")
             return 0
 
     except LedgerError as exc:
