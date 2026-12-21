@@ -16,6 +16,8 @@ from .core import (
     verify_ledger,
 )
 from .formatters import (
+    format_case_diff_json,
+    format_case_diff_table,
     format_comparison_csv,
     format_comparison_json,
     format_comparison_markdown,
@@ -68,6 +70,11 @@ def build_parser() -> argparse.ArgumentParser:
     summ = sub.add_parser("summary", help="Print aggregate per-metric statistics for a run JSON file.")
     summ.add_argument("run_file", help="Path to run JSON file.")
     summ.add_argument("--format", choices=("table", "markdown", "json"), default="table", help="Output format.")
+
+    diff_p = sub.add_parser("diff-cases", help="Compare pass/fail status case by case between two runs.")
+    diff_p.add_argument("baseline", help="Path to baseline run JSON file.")
+    diff_p.add_argument("candidate", help="Path to candidate run JSON file.")
+    diff_p.add_argument("--format", choices=("table", "json"), default="table", help="Output format.")
 
     return parser
 
@@ -169,6 +176,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(format_run_summary_json(snap))
             else:
                 print(format_run_summary_table(snap))
+            return 0
+
+        if args.command == "diff-cases":
+            baseline = load_run(args.baseline)
+            candidate = load_run(args.candidate)
+            if args.format == "json":
+                print(format_case_diff_json(baseline, candidate))
+            else:
+                print(format_case_diff_table(baseline, candidate))
             return 0
 
     except LedgerError as exc:

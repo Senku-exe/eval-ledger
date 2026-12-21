@@ -355,6 +355,26 @@ class TestCLI(unittest.TestCase):
             self.assertIn("v1.0.0-baseline", out.getvalue())
             self.assertIn("v1.1.0-candidate", out.getvalue())
 
+    def test_diff_cases_command(self) -> None:
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(
+                main(["diff-cases", str(EXAMPLES / "baseline.json"), str(EXAMPLES / "candidate_regressed.json")]),
+                0,
+            )
+        self.assertIn("peak-detect-raman", out.getvalue())
+        self.assertIn("REGRESSED", out.getvalue())
+
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(
+                main(["diff-cases", str(EXAMPLES / "baseline.json"), str(EXAMPLES / "candidate.json"), "--format", "json"]),
+                0,
+            )
+        data = json.loads(out.getvalue())
+        changes = {row["id"]: row["change"] for row in data["cases"]}
+        self.assertEqual(changes["citation-grounding"], "fixed")
+
 
 if __name__ == "__main__":
     unittest.main()
