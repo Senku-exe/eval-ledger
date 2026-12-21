@@ -2,6 +2,13 @@
 
 All notable changes to **eval-ledger** are documented in this file.
 
+## [0.3.0] - 2026-12-21
+
+### Added
+- RFC 4180 CSV export (`--format csv`) on both `history` and `compare`.
+- `eval-ledger summary <run_file> --format {table,markdown,json}` for per-metric aggregate stats (`mean`, `median`, `p95`, `min`, `max`).
+- `eval-ledger compare --ledger <runs.jsonl>` to compare the last two recorded snapshots directly.
+
 ## [0.2.0] - 2026-12-21
 
 ### Added
