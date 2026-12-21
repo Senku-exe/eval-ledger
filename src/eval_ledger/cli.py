@@ -28,6 +28,7 @@ from .formatters import (
     format_history_json,
     format_history_markdown,
     format_history_table,
+    format_run_junit_xml,
     format_run_summary_json,
     format_run_summary_markdown,
     format_run_summary_table,
@@ -82,6 +83,10 @@ def build_parser() -> argparse.ArgumentParser:
     init_p = sub.add_parser("init-config", help="Write a starter .eval-ledger.json configuration file.")
     init_p.add_argument("--output", default=".eval-ledger.json", help="Destination path (default: .eval-ledger.json).")
     init_p.add_argument("--force", action="store_true", help="Overwrite an existing config file.")
+
+    junit_p = sub.add_parser("export-junit", help="Export a run JSON snapshot as JUnit XML.")
+    junit_p.add_argument("run_file", help="Path to run JSON file.")
+    junit_p.add_argument("--output", default=None, help="Optional XML output path (defaults to stdout).")
 
     return parser
 
@@ -211,6 +216,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(json.dumps(starter, indent=2) + "\n", encoding="utf-8")
             print(f"Wrote starter config -> {dest}")
+            return 0
+
+        if args.command == "export-junit":
+            snap = load_run(args.run_file)
+            xml_text = format_run_junit_xml(snap)
+            if args.output:
+                Path(args.output).write_text(xml_text + "\n", encoding="utf-8")
+                print(f"Wrote JUnit XML -> {args.output}")
+            else:
+                print(xml_text)
             return 0
 
     except LedgerError as exc:

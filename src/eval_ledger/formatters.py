@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import xml.etree.ElementTree as ET
 from typing import Sequence
 
 from .core import ComparisonReport, RunSnapshot
@@ -315,3 +316,24 @@ def format_case_diff_json(baseline: RunSnapshot, candidate: RunSnapshot) -> str:
         indent=2,
         sort_keys=True,
     )
+
+
+def format_run_junit_xml(snapshot: RunSnapshot) -> str:
+    """Format a run snapshot as JUnit XML for CI test-report viewers."""
+    failures = sum(1 for c in snapshot.cases if not c.passed)
+    suite = ET.Element(
+        "testsuite",
+        attrib={
+            "name": snapshot.suite,
+            "tests": str(snapshot.total_cases),
+            "failures": str(failures),
+            "timestamp": snapshot.created_at,
+        },
+    )
+    for case in sorted(snapshot.cases, key=lambda c: c.case_id):
+        tc = ET.SubElement(suite, "testcase", attrib={"classname": snapshot.suite, "name": case.case_id})
+        if not case.passed:
+            metrics_str = ", ".join(f"{k}={v:g}" for k, v in sorted(case.metrics.items()))
+            failure = ET.SubElement(tc, "failure", attrib={"message": f"Case {case.case_id} failed"})
+            failure.text = metrics_str or "failed"
+    return ET.tostring(suite, encoding="unicode", xml_declaration=True)
