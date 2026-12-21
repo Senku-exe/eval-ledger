@@ -421,6 +421,15 @@ class TestCLI(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(main(["init-config", "--output", str(dest), "--force"]), 0)
 
+    def test_export_junit_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "report.xml"
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["export-junit", str(EXAMPLES / "baseline.json"), "--output", str(dest)]), 0)
+            xml = dest.read_text(encoding="utf-8")
+            self.assertIn('<testsuite name="speclab-agent-bench" tests="4" failures="1"', xml)
+            self.assertIn('name="citation-grounding"', xml)
+
 
 if __name__ == "__main__":
     unittest.main()
