@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 from typing import Sequence
 
@@ -87,6 +89,40 @@ def format_comparison_json(report: ComparisonReport) -> str:
     return json.dumps(report.to_dict(), indent=2, sort_keys=True)
 
 
+def format_comparison_csv(report: ComparisonReport) -> str:
+    """Format metric comparison deltas as RFC 4180 CSV."""
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(
+        [
+            "metric",
+            "direction",
+            "baseline_mean",
+            "candidate_mean",
+            "delta",
+            "pct_change",
+            "baseline_p95",
+            "candidate_p95",
+            "regressed",
+        ]
+    )
+    for m in report.metrics:
+        writer.writerow(
+            [
+                m.name,
+                m.direction,
+                f"{m.baseline_mean:.6g}",
+                f"{m.candidate_mean:.6g}",
+                f"{m.delta:.6g}",
+                "" if m.pct_change is None else f"{m.pct_change:.4f}",
+                f"{m.baseline_p95:.6g}",
+                f"{m.candidate_p95:.6g}",
+                "true" if m.regressed else "false",
+            ]
+        )
+    return buf.getvalue().rstrip("\n")
+
+
 def format_history_table(entries: Sequence[RunSnapshot]) -> str:
     """Format ledger history as a concise table."""
     if not entries:
@@ -135,3 +171,24 @@ def format_history_json(entries: Sequence[RunSnapshot]) -> str:
         for e in entries
     ]
     return json.dumps(payload, indent=2, sort_keys=True)
+
+
+def format_history_csv(entries: Sequence[RunSnapshot]) -> str:
+    """Format ledger history as RFC 4180 CSV."""
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(["index", "run_id", "suite", "passed_cases", "total_cases", "pass_rate", "digest", "created_at"])
+    for idx, entry in enumerate(entries, start=1):
+        writer.writerow(
+            [
+                idx,
+                entry.run_id,
+                entry.suite,
+                entry.passed_cases,
+                entry.total_cases,
+                f"{entry.pass_rate:.4f}",
+                entry.digest,
+                entry.created_at,
+            ]
+        )
+    return buf.getvalue().rstrip("\n")

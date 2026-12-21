@@ -16,9 +16,11 @@ from .core import (
     verify_ledger,
 )
 from .formatters import (
+    format_comparison_csv,
     format_comparison_json,
     format_comparison_markdown,
     format_comparison_table,
+    format_history_csv,
     format_history_json,
     format_history_markdown,
     format_history_table,
@@ -45,11 +47,11 @@ def build_parser() -> argparse.ArgumentParser:
     cmp_p.add_argument("--higher-is-better", action="append", default=[], help="Force metric direction: higher.")
     cmp_p.add_argument("--lower-is-better", action="append", default=[], help="Force metric direction: lower.")
     cmp_p.add_argument("--config", default=None, help="Path to JSON config file with comparison defaults.")
-    cmp_p.add_argument("--format", choices=("table", "markdown", "json"), default="table", help="Output format.")
+    cmp_p.add_argument("--format", choices=("table", "markdown", "json", "csv"), default="table", help="Output format.")
 
     hist = sub.add_parser("history", help="Display recorded entries in a ledger.")
     hist.add_argument("ledger", help="Path to JSONL ledger file.")
-    hist.add_argument("--format", choices=("table", "markdown", "json"), default="table", help="Output format.")
+    hist.add_argument("--format", choices=("table", "markdown", "json", "csv"), default="table", help="Output format.")
 
     ver = sub.add_parser("verify", help="Verify SHA-256 chain integrity of a ledger.")
     ver.add_argument("ledger", help="Path to JSONL ledger file.")
@@ -95,6 +97,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(format_comparison_markdown(report))
             elif args.format == "json":
                 print(format_comparison_json(report))
+            elif args.format == "csv":
+                print(format_comparison_csv(report))
             else:
                 print(format_comparison_table(report))
             return 1 if report.regressed else 0
@@ -105,6 +109,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(format_history_markdown(entries))
             elif args.format == "json":
                 print(format_history_json(entries))
+            elif args.format == "csv":
+                print(format_history_csv(entries))
             else:
                 print(format_history_table(entries))
             return 0
