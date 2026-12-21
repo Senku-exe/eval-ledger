@@ -252,3 +252,66 @@ def format_run_summary_json(snapshot: RunSnapshot) -> str:
         "metrics": snapshot.summary_stats(),
     }
     return json.dumps(payload, indent=2, sort_keys=True)
+
+
+def format_case_diff_table(baseline: RunSnapshot, candidate: RunSnapshot) -> str:
+    """Format case-by-case pass/fail status changes between two runs."""
+    base_map = {c.case_id: c for c in baseline.cases}
+    cand_map = {c.case_id: c for c in candidate.cases}
+    all_ids = sorted(set(base_map) | set(cand_map))
+    lines = [
+        f"eval-ledger case diff: {baseline.run_id} -> {candidate.run_id}",
+        "",
+        f"{'Case ID':<28} {'Baseline':<10} {'Candidate':<10} {'Change'}",
+        "-" * 64,
+    ]
+    for cid in all_ids:
+        b = base_map.get(cid)
+        c = cand_map.get(cid)
+        b_lbl = "PASS" if b and b.passed else ("FAIL" if b else "MISSING")
+        c_lbl = "PASS" if c and c.passed else ("FAIL" if c else "MISSING")
+        if b is None:
+            change = "added"
+        elif c is None:
+            change = "removed"
+        elif b.passed and not c.passed:
+            change = "REGRESSED"
+        elif not b.passed and c.passed:
+            change = "FIXED"
+        else:
+            change = "unchanged"
+        lines.append(f"{cid:<28} {b_lbl:<10} {c_lbl:<10} {change}")
+    return "\n".join(lines)
+
+
+def format_case_diff_json(baseline: RunSnapshot, candidate: RunSnapshot) -> str:
+    """Format case-by-case pass/fail changes as JSON."""
+    base_map = {c.case_id: c for c in baseline.cases}
+    cand_map = {c.case_id: c for c in candidate.cases}
+    rows = []
+    for cid in sorted(set(base_map) | set(cand_map)):
+        b = base_map.get(cid)
+        c = cand_map.get(cid)
+        if b is None:
+            change = "added"
+        elif c is None:
+            change = "removed"
+        elif b.passed and not c.passed:
+            change = "regressed"
+        elif not b.passed and c.passed:
+            change = "fixed"
+        else:
+            change = "unchanged"
+        rows.append(
+            {
+                "id": cid,
+                "baseline_passed": None if b is None else b.passed,
+                "candidate_passed": None if c is None else c.passed,
+                "change": change,
+            }
+        )
+    return json.dumps(
+        {"baseline_run_id": baseline.run_id, "candidate_run_id": candidate.run_id, "cases": rows},
+        indent=2,
+        sort_keys=True,
+    )
