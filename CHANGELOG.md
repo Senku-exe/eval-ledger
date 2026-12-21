@@ -2,6 +2,14 @@
 
 All notable changes to **eval-ledger** are documented in this file.
 
+## [0.4.0] - 2026-12-21
+
+### Added
+- `--suite` filter on `history` and `compare --ledger` for multi-suite ledgers.
+- `eval-ledger diff-cases <baseline> <candidate> --format {table,json}` for per-case status diffs.
+- `--max-p95-regression-pct` tail-latency regression guard in `compare_runs()`, config files, and CLI.
+- `eval-ledger init-config [--output PATH] [--force]` to scaffold `.eval-ledger.json`.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

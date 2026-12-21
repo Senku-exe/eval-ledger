@@ -21,16 +21,17 @@ pip install -e .
 eval-ledger record examples/baseline.json --ledger runs.jsonl
 eval-ledger record examples/candidate.json --ledger runs.jsonl
 
-# Inspect history, verify integrity, summarize, and validate run files
+# Scaffold config, validate runs, inspect history, summarize, and verify integrity
+eval-ledger init-config
 eval-ledger validate examples/baseline.json examples/candidate.json
 eval-ledger summary examples/baseline.json --format markdown
-eval-ledger history runs.jsonl --format csv
+eval-ledger history runs.jsonl --suite speclab-agent-bench --format csv
 eval-ledger verify runs.jsonl
 
 # Compare baseline vs candidate (terminal / markdown / json / csv)
-eval-ledger compare examples/baseline.json examples/candidate.json
-eval-ledger compare --ledger runs.jsonl --format markdown
-eval-ledger compare examples/baseline.json examples/candidate_regressed.json --format markdown
+eval-ledger compare examples/baseline.json examples/candidate.json --max-p95-regression-pct 10
+eval-ledger diff-cases examples/baseline.json examples/candidate_regressed.json
+eval-ledger compare --ledger runs.jsonl --suite speclab-agent-bench --format markdown
 eval-ledger compare examples/baseline.json examples/candidate.json --config .eval-ledger.json
 ```
 
