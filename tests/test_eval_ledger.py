@@ -437,6 +437,28 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("--min-cases 10", err.getvalue())
 
+    def test_list_suites_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger_path = str(Path(tmp) / "suites.jsonl")
+            other_path = Path(tmp) / "alpha.json"
+            other_data = json.loads((EXAMPLES / "baseline.json").read_text(encoding="utf-8"))
+            other_data["run_id"] = "alpha-1"
+            other_data["suite"] = "alpha-bench"
+            other_path.write_text(json.dumps(other_data), encoding="utf-8")
+
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["record", str(EXAMPLES / "baseline.json"), "--ledger", ledger_path]), 0)
+                self.assertEqual(main(["record", str(other_path), "--ledger", ledger_path]), 0)
+                self.assertEqual(main(["record", str(EXAMPLES / "candidate.json"), "--ledger", ledger_path]), 0)
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["list-suites", ledger_path]), 0)
+            self.assertEqual(
+                out.getvalue().strip().splitlines(),
+                ["alpha-bench (1 run)", "speclab-agent-bench (2 runs)"],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
