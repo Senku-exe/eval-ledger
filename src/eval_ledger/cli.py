@@ -42,8 +42,9 @@ def build_parser() -> argparse.ArgumentParser:
     rec.add_argument("--ledger", required=True, help="Path to JSONL ledger file.")
 
     cmp_p = sub.add_parser("compare", help="Compare a candidate run against a baseline run.")
-    cmp_p.add_argument("baseline", help="Path to baseline run JSON file.")
-    cmp_p.add_argument("candidate", help="Path to candidate run JSON file.")
+    cmp_p.add_argument("baseline", nargs="?", default=None, help="Path to baseline run JSON file.")
+    cmp_p.add_argument("candidate", nargs="?", default=None, help="Path to candidate run JSON file.")
+    cmp_p.add_argument("--ledger", default=None, help="Compare the last two recorded entries in a JSONL ledger.")
     cmp_p.add_argument("--max-regression-pct", type=float, default=None, help="Allowed regression %% (default: 5.0).")
     cmp_p.add_argument("--min-pass-rate", type=float, default=None, help="Minimum required pass rate (0.0–1.0).")
     cmp_p.add_argument("--allow-new-failures", action="store_true", help="Do not fail solely on newly failing cases.")
@@ -84,8 +85,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.command == "compare":
             cfg = load_config(args.config) if args.config else {}
-            baseline = load_run(args.baseline)
-            candidate = load_run(args.candidate)
+            if args.ledger:
+                if args.baseline or args.candidate:
+                    raise LedgerError("Cannot combine --ledger with positional baseline/candidate paths.")
+                entries = load_ledger(args.ledger)
+                if len(entries) < 2:
+                    raise LedgerError(f"{args.ledger}: need at least 2 recorded entries to compare.")
+                baseline, candidate = entries[-2], entries[-1]
+            else:
+                if not args.baseline or not args.candidate:
+                    raise LedgerError("Provide both baseline and candidate run files, or pass --ledger.")
+                baseline = load_run(args.baseline)
+                candidate = load_run(args.candidate)
             max_reg = args.max_regression_pct if args.max_regression_pct is not None else cfg.get("max_regression_pct", 5.0)
             min_pr = args.min_pass_rate if args.min_pass_rate is not None else cfg.get("min_pass_rate")
             fail_new = False if args.allow_new_failures else cfg.get("fail_on_new_failures", True)

@@ -308,6 +308,27 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(data["pass_rate"], 1.0)
         self.assertIn("rmse", data["metrics"])
 
+    def test_compare_ledger_latest_two(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger_path = str(Path(tmp) / "latest.jsonl")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["record", str(EXAMPLES / "baseline.json"), "--ledger", ledger_path]), 0)
+            err = io.StringIO()
+            with redirect_stderr(err):
+                self.assertEqual(main(["compare", "--ledger", ledger_path]), 2)
+            self.assertIn("at least 2", err.getvalue())
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["record", str(EXAMPLES / "candidate.json"), "--ledger", ledger_path]), 0)
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["compare", "--ledger", ledger_path]), 0)
+            self.assertIn("v1.0.0-baseline", out.getvalue())
+            self.assertIn("v1.1.0-candidate", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
