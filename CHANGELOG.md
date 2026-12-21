@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to **eval-ledger** are documented in this file.
+
+## [0.2.0] - 2026-12-21
+
+### Added
+- `eval-ledger history --format {table,markdown,json}` (`format_history_markdown` and `format_history_json`).
+- `load_config()` and `--config` flag on `eval-ledger compare` for shared `.eval-ledger.json` defaults.
+- Composite GitHub Action (`action.yml`) writing Markdown summaries to `GITHUB_STEP_SUMMARY` and exposing a `regressed` output.
+- `eval-ledger validate <run_file...>` command for pre-flight run JSON validation.
+
+## [0.1.0] - 2026-12-21
+
+### Added
+- Initial zero-dependency Python CLI and library (`record`, `compare`, `history`, `verify`).
+- Canonical SHA-256 hash-chained JSONL ledger integrity verification.
+- Automatic metric direction inference, `p95` deltas, and `table` / `markdown` / `json` comparison formatters.
+- GitHub Actions CI across Python 3.10, 3.12, and 3.13.
