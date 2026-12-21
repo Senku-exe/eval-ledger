@@ -10,6 +10,7 @@ from .core import (
     LedgerError,
     append_ledger,
     compare_runs,
+    load_config,
     load_ledger,
     load_run,
     verify_ledger,
@@ -38,11 +39,12 @@ def build_parser() -> argparse.ArgumentParser:
     cmp_p = sub.add_parser("compare", help="Compare a candidate run against a baseline run.")
     cmp_p.add_argument("baseline", help="Path to baseline run JSON file.")
     cmp_p.add_argument("candidate", help="Path to candidate run JSON file.")
-    cmp_p.add_argument("--max-regression-pct", type=float, default=5.0, help="Allowed regression %% (default: 5.0).")
+    cmp_p.add_argument("--max-regression-pct", type=float, default=None, help="Allowed regression %% (default: 5.0).")
     cmp_p.add_argument("--min-pass-rate", type=float, default=None, help="Minimum required pass rate (0.0–1.0).")
     cmp_p.add_argument("--allow-new-failures", action="store_true", help="Do not fail solely on newly failing cases.")
     cmp_p.add_argument("--higher-is-better", action="append", default=[], help="Force metric direction: higher.")
     cmp_p.add_argument("--lower-is-better", action="append", default=[], help="Force metric direction: lower.")
+    cmp_p.add_argument("--config", default=None, help="Path to JSON config file with comparison defaults.")
     cmp_p.add_argument("--format", choices=("table", "markdown", "json"), default="table", help="Output format.")
 
     hist = sub.add_parser("history", help="Display recorded entries in a ledger.")
@@ -69,16 +71,22 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
         if args.command == "compare":
+            cfg = load_config(args.config) if args.config else {}
             baseline = load_run(args.baseline)
             candidate = load_run(args.candidate)
+            max_reg = args.max_regression_pct if args.max_regression_pct is not None else cfg.get("max_regression_pct", 5.0)
+            min_pr = args.min_pass_rate if args.min_pass_rate is not None else cfg.get("min_pass_rate")
+            fail_new = False if args.allow_new_failures else cfg.get("fail_on_new_failures", True)
+            higher = list(cfg.get("higher_is_better", [])) + list(args.higher_is_better)
+            lower = list(cfg.get("lower_is_better", [])) + list(args.lower_is_better)
             report = compare_runs(
                 baseline,
                 candidate,
-                max_regression_pct=args.max_regression_pct,
-                min_pass_rate=args.min_pass_rate,
-                fail_on_new_failures=not args.allow_new_failures,
-                higher_is_better=args.higher_is_better,
-                lower_is_better=args.lower_is_better,
+                max_regression_pct=max_reg,
+                min_pass_rate=min_pr,
+                fail_on_new_failures=fail_new,
+                higher_is_better=higher,
+                lower_is_better=lower,
             )
             if args.format == "markdown":
                 print(format_comparison_markdown(report))

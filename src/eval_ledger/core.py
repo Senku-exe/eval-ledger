@@ -291,6 +291,54 @@ def load_run(path: str | Path) -> RunSnapshot:
     return parse_run(data, source=str(file_path))
 
 
+def load_config(path: str | Path) -> dict[str, Any]:
+    """Load and validate an eval-ledger JSON configuration file."""
+    file_path = Path(path)
+    try:
+        raw = json.loads(file_path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise LedgerError(f"Config file not found: {file_path}") from exc
+    except json.JSONDecodeError as exc:
+        raise LedgerError(f"{file_path}: invalid JSON ({exc}).") from exc
+
+    if not isinstance(raw, Mapping):
+        raise LedgerError(f"{file_path}: config must be a JSON object.")
+
+    allowed = {
+        "max_regression_pct",
+        "min_pass_rate",
+        "fail_on_new_failures",
+        "higher_is_better",
+        "lower_is_better",
+    }
+    unknown = sorted(set(raw.keys()) - allowed)
+    if unknown:
+        raise LedgerError(f"{file_path}: unknown config key(s): {', '.join(unknown)}.")
+
+    config: dict[str, Any] = {}
+    if "max_regression_pct" in raw:
+        val = _validate_number(raw["max_regression_pct"], f"{file_path}: max_regression_pct")
+        if val < 0:
+            raise LedgerError(f"{file_path}: max_regression_pct must be non-negative.")
+        config["max_regression_pct"] = val
+    if "min_pass_rate" in raw and raw["min_pass_rate"] is not None:
+        val = _validate_number(raw["min_pass_rate"], f"{file_path}: min_pass_rate")
+        if not (0.0 <= val <= 1.0):
+            raise LedgerError(f"{file_path}: min_pass_rate must be between 0.0 and 1.0.")
+        config["min_pass_rate"] = val
+    if "fail_on_new_failures" in raw:
+        if not isinstance(raw["fail_on_new_failures"], bool):
+            raise LedgerError(f"{file_path}: fail_on_new_failures must be a boolean.")
+        config["fail_on_new_failures"] = raw["fail_on_new_failures"]
+    for key in ("higher_is_better", "lower_is_better"):
+        if key in raw:
+            val = raw[key]
+            if not isinstance(val, list) or not all(isinstance(item, str) for item in val):
+                raise LedgerError(f"{file_path}: {key} must be a list of strings.")
+            config[key] = list(val)
+    return config
+
+
 def load_ledger(path: str | Path) -> list[RunSnapshot]:
     """Load all RunSnapshots from a JSONL ledger file."""
     file_path = Path(path)
