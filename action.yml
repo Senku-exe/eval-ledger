@@ -1,0 +1,77 @@
+name: "eval-ledger Compare"
+description: "Compare a candidate benchmark/eval JSON snapshot against a baseline and post a Markdown summary to the GitHub Actions step summary."
+author: "Senku.exe"
+
+branding:
+  icon: "check-circle"
+  color: "green"
+
+inputs:
+  baseline:
+    description: "Path to baseline run JSON file."
+    required: true
+  candidate:
+    description: "Path to candidate run JSON file."
+    required: true
+  max-regression-pct:
+    description: "Maximum allowed regression percentage (defaults to config or 5.0)."
+    required: false
+    default: ""
+  min-pass-rate:
+    description: "Minimum required pass rate between 0.0 and 1.0."
+    required: false
+    default: ""
+  config:
+    description: "Optional path to .eval-ledger.json config file."
+    required: false
+    default: ""
+
+outputs:
+  regressed:
+    description: "'true' if a regression was detected, otherwise 'false'."
+    value: ${{ steps.compare.outputs.regressed }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install eval-ledger
+      shell: bash
+      run: python3 -m pip install "${{ github.action_path }}"
+
+    - name: Run comparison
+      id: compare
+      shell: bash
+      env:
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_CANDIDATE: ${{ inputs.candidate }}
+        INPUT_MAX_REG: ${{ inputs.max-regression-pct }}
+        INPUT_MIN_PR: ${{ inputs.min-pass-rate }}
+        INPUT_CONFIG: ${{ inputs.config }}
+      run: |
+        set +e
+        args=(compare "$INPUT_BASELINE" "$INPUT_CANDIDATE" --format markdown)
+        if [ -n "$INPUT_MAX_REG" ]; then
+          args+=(--max-regression-pct "$INPUT_MAX_REG")
+        fi
+        if [ -n "$INPUT_MIN_PR" ]; then
+          args+=(--min-pass-rate "$INPUT_MIN_PR")
+        fi
+        if [ -n "$INPUT_CONFIG" ]; then
+          args+=(--config "$INPUT_CONFIG")
+        fi
+        output=$(eval-ledger "${args[@]}")
+        code=$?
+        set -e
+
+        printf '%s\n' "$output"
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          printf '%s\n' "$output" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        if [ "$code" -eq 0 ]; then
+          echo "regressed=false" >> "$GITHUB_OUTPUT"
+        elif [ "$code" -eq 1 ]; then
+          echo "regressed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "regressed=true" >> "$GITHUB_OUTPUT"
+        fi
+        exit "$code"
