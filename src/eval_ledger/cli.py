@@ -89,6 +89,9 @@ def build_parser() -> argparse.ArgumentParser:
     junit_p.add_argument("run_file", help="Path to run JSON file.")
     junit_p.add_argument("--output", default=None, help="Optional XML output path (defaults to stdout).")
 
+    suites_p = sub.add_parser("list-suites", help="List unique benchmark suites recorded in a ledger.")
+    suites_p.add_argument("ledger", help="Path to JSONL ledger file.")
+
     return parser
 
 
@@ -231,6 +234,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"Wrote JUnit XML -> {args.output}")
             else:
                 print(xml_text)
+            return 0
+
+        if args.command == "list-suites":
+            entries = load_ledger(args.ledger)
+            counts: dict[str, int] = {}
+            for entry in entries:
+                counts[entry.suite] = counts.get(entry.suite, 0) + 1
+            if not counts:
+                print("Ledger is empty.")
+            else:
+                for suite_name in sorted(counts):
+                    print(f"{suite_name} ({counts[suite_name]} run{'s' if counts[suite_name] != 1 else ''})")
             return 0
 
     except LedgerError as exc:
