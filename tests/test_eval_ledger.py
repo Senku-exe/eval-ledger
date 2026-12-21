@@ -236,6 +236,28 @@ class TestCLI(unittest.TestCase):
             with self.assertRaises(LedgerError):
                 load_config(bad_cfg)
 
+    def test_validate_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(
+                    [
+                        "validate",
+                        str(EXAMPLES / "baseline.json"),
+                        str(EXAMPLES / "candidate.json"),
+                    ]
+                )
+            self.assertEqual(code, 0)
+            self.assertIn("VALID:", out.getvalue())
+
+            bad = Path(tmp) / "bad_run.json"
+            bad.write_text(json.dumps({"run_id": "bad", "cases": []}), encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err):
+                code = main(["validate", str(bad)])
+            self.assertEqual(code, 2)
+            self.assertIn("INVALID:", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

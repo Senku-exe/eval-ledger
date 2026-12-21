@@ -54,6 +54,9 @@ def build_parser() -> argparse.ArgumentParser:
     ver = sub.add_parser("verify", help="Verify SHA-256 chain integrity of a ledger.")
     ver.add_argument("ledger", help="Path to JSONL ledger file.")
 
+    val = sub.add_parser("validate", help="Validate one or more run JSON files without recording them.")
+    val.add_argument("run_files", nargs="+", help="Paths to run JSON files.")
+
     return parser
 
 
@@ -115,6 +118,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             for err in errors:
                 print(f"ERROR: {err}", file=sys.stderr)
             return 1
+
+        if args.command == "validate":
+            failed = 0
+            for file_arg in args.run_files:
+                try:
+                    snap = load_run(file_arg)
+                except LedgerError as exc:
+                    print(f"INVALID: {file_arg}: {exc}", file=sys.stderr)
+                    failed += 1
+                else:
+                    print(f"VALID: {file_arg} ({snap.run_id}, {snap.passed_cases}/{snap.total_cases} passed)")
+            return 2 if failed else 0
 
     except LedgerError as exc:
         print(f"error: {exc}", file=sys.stderr)
