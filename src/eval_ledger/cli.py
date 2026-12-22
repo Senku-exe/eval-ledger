@@ -45,6 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
     rec = sub.add_parser("record", help="Validate and append a run snapshot to a hash-chained ledger.")
     rec.add_argument("run_file", help="Path to run JSON file.")
     rec.add_argument("--ledger", required=True, help="Path to JSONL ledger file.")
+    rec.add_argument("--quiet", action="store_true", help="Suppress confirmation output.")
 
     cmp_p = sub.add_parser("compare", help="Compare a candidate run against a baseline run.")
     cmp_p.add_argument("baseline", nargs="?", default=None, help="Path to baseline run JSON file.")
@@ -104,10 +105,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "record":
             snap = load_run(args.run_file)
             sealed = append_ledger(args.ledger, snap)
-            print(
-                f"Recorded {sealed.run_id} ({sealed.passed_cases}/{sealed.total_cases} passed) "
-                f"-> {args.ledger} [digest: {sealed.digest[:12]}]"
-            )
+            if not args.quiet:
+                print(
+                    f"Recorded {sealed.run_id} ({sealed.passed_cases}/{sealed.total_cases} passed) "
+                    f"-> {args.ledger} [digest: {sealed.digest[:12]}]"
+                )
             return 0
 
         if args.command == "compare":
