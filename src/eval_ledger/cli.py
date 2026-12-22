@@ -114,6 +114,10 @@ def build_parser() -> argparse.ArgumentParser:
     pr_p = sub.add_parser("pass-rate", help="Print the pass rate (0.0-1.0) of a run JSON file.")
     pr_p.add_argument("run_file", help="Path to run JSON file.")
 
+    latest_p = sub.add_parser("latest", help="Print metadata for the latest recorded run in a ledger.")
+    latest_p.add_argument("ledger", help="Path to JSONL ledger file.")
+    latest_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
+
     return parser
 
 
@@ -315,6 +319,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "pass-rate":
             snap = load_run(args.run_file)
             print(f"{snap.pass_rate:.4f}")
+            return 0
+
+        if args.command == "latest":
+            entries = load_ledger(args.ledger)
+            if not entries:
+                raise LedgerError(f"{args.ledger}: ledger is empty.")
+            last = entries[-1]
+            if args.format == "json":
+                print(
+                    json.dumps(
+                        {
+                            "run_id": last.run_id,
+                            "suite": last.suite,
+                            "pass_rate": last.pass_rate,
+                            "digest": last.digest,
+                        },
+                        indent=2,
+                        sort_keys=True,
+                    )
+                )
+            else:
+                print(f"{last.run_id} ({last.suite}) pass_rate={last.pass_rate:.4f} digest={last.digest[:12]}")
             return 0
 
     except LedgerError as exc:
