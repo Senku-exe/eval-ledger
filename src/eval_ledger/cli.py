@@ -95,6 +95,10 @@ def build_parser() -> argparse.ArgumentParser:
     suites_p.add_argument("ledger", help="Path to JSONL ledger file.")
     suites_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
+    cnt_p = sub.add_parser("count", help="Print the number of recorded entries in a ledger.")
+    cnt_p.add_argument("ledger", help="Path to JSONL ledger file.")
+    cnt_p.add_argument("--suite", default=None, help="Filter to a specific suite name.")
+
     return parser
 
 
@@ -258,6 +262,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 for suite_name in sorted(counts):
                     print(f"{suite_name} ({counts[suite_name]} run{'s' if counts[suite_name] != 1 else ''})")
+            return 0
+
+        if args.command == "count":
+            entries = load_ledger(args.ledger)
+            if args.suite:
+                entries = [e for e in entries if e.suite == args.suite]
+            print(len(entries))
             return 0
 
     except LedgerError as exc:

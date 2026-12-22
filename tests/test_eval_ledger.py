@@ -485,6 +485,10 @@ class TestCLI(unittest.TestCase):
             with redirect_stdout(out):
                 self.assertEqual(main(["record", str(EXAMPLES / "baseline.json"), "--ledger", ledger_path, "--quiet"]), 0)
             self.assertEqual(out.getvalue(), "")
+            out_c = io.StringIO()
+            with redirect_stdout(out_c):
+                self.assertEqual(main(["count", ledger_path]), 0)
+            self.assertEqual(out_c.getvalue().strip(), "1")
 
 
 if __name__ == "__main__":
