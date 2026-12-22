@@ -103,6 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     cases_p = sub.add_parser("cases", help="List sorted case IDs in a run JSON file.")
     cases_p.add_argument("run_file", help="Path to run JSON file.")
+    cases_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
     metrics_p = sub.add_parser("metrics", help="List sorted numeric metric names in a run JSON file.")
     metrics_p.add_argument("run_file", help="Path to run JSON file.")
@@ -287,8 +288,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.command == "cases":
             snap = load_run(args.run_file)
-            for cid in sorted(c.case_id for c in snap.cases):
-                print(cid)
+            ids = sorted(c.case_id for c in snap.cases)
+            if args.format == "json":
+                print(json.dumps(ids, indent=2))
+            else:
+                for cid in ids:
+                    print(cid)
             return 0
 
         if args.command == "metrics":
