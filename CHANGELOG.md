@@ -2,6 +2,13 @@
 
 All notable changes to **eval-ledger** are documented in this file.
 
+## [0.6.0] - 2026-12-22
+
+### Added
+- `--format json` output on `eval-ledger list-suites`.
+- `--quiet` flag on `eval-ledger record`.
+- `SECURITY.md` policy and SPDX `pyproject.toml` metadata.
+
 ## [0.5.0] - 2026-12-21
 
 ### Added
