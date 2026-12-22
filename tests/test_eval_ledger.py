@@ -522,6 +522,10 @@ class TestCLI(unittest.TestCase):
         with redirect_stdout(out):
             self.assertEqual(main(["metrics", str(EXAMPLES / "baseline.json")]), 0)
         self.assertEqual(out.getvalue().strip().splitlines(), ["accuracy", "latency_ms", "rmse"])
+        out_j = io.StringIO()
+        with redirect_stdout(out_j):
+            self.assertEqual(main(["metrics", str(EXAMPLES / "baseline.json"), "--format", "json"]), 0)
+        self.assertEqual(json.loads(out_j.getvalue()), ["accuracy", "latency_ms", "rmse"])
 
 
 if __name__ == "__main__":
