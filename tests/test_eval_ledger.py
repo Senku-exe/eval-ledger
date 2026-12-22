@@ -512,6 +512,10 @@ class TestCLI(unittest.TestCase):
         with redirect_stdout(out):
             self.assertEqual(main(["cases", str(EXAMPLES / "baseline.json")]), 0)
         self.assertIn("baseline-removal-snr", out.getvalue())
+        out_j = io.StringIO()
+        with redirect_stdout(out_j):
+            self.assertEqual(main(["cases", str(EXAMPLES / "baseline.json"), "--format", "json"]), 0)
+        self.assertEqual(len(json.loads(out_j.getvalue())), 4)
 
     def test_metrics_command(self) -> None:
         out = io.StringIO()
