@@ -533,6 +533,13 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(main(["pass-rate", str(EXAMPLES / "baseline.json")]), 0)
         self.assertEqual(out.getvalue().strip(), "0.7500")
 
+    def test_version_flag(self) -> None:
+        out = io.StringIO()
+        with self.assertRaises(SystemExit) as ctx, redirect_stdout(out):
+            main(["--version"])
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertIn("eval-ledger", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
