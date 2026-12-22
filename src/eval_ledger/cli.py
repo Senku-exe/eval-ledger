@@ -101,6 +101,9 @@ def build_parser() -> argparse.ArgumentParser:
     cnt_p.add_argument("ledger", help="Path to JSONL ledger file.")
     cnt_p.add_argument("--suite", default=None, help="Filter to a specific suite name.")
 
+    cases_p = sub.add_parser("cases", help="List sorted case IDs in a run JSON file.")
+    cases_p.add_argument("run_file", help="Path to run JSON file.")
+
     return parser
 
 
@@ -277,6 +280,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.suite:
                 entries = [e for e in entries if e.suite == args.suite]
             print(len(entries))
+            return 0
+
+        if args.command == "cases":
+            snap = load_run(args.run_file)
+            for cid in sorted(c.case_id for c in snap.cases):
+                print(cid)
             return 0
 
     except LedgerError as exc:
