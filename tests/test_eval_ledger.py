@@ -540,6 +540,16 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 0)
         self.assertIn("eval-ledger", out.getvalue())
 
+    def test_latest_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger_path = str(Path(tmp) / "lat.jsonl")
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["record", str(EXAMPLES / "baseline.json"), "--ledger", ledger_path]), 0)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["latest", ledger_path, "--format", "json"]), 0)
+            self.assertEqual(json.loads(out.getvalue())["run_id"], "v1.0.0-baseline")
+
 
 if __name__ == "__main__":
     unittest.main()
