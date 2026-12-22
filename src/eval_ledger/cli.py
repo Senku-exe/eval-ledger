@@ -92,6 +92,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     suites_p = sub.add_parser("list-suites", help="List unique benchmark suites recorded in a ledger.")
     suites_p.add_argument("ledger", help="Path to JSONL ledger file.")
+    suites_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
     return parser
 
@@ -248,7 +249,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             counts: dict[str, int] = {}
             for entry in entries:
                 counts[entry.suite] = counts.get(entry.suite, 0) + 1
-            if not counts:
+            if args.format == "json":
+                print(json.dumps(dict(sorted(counts.items())), indent=2, sort_keys=True))
+            elif not counts:
                 print("Ledger is empty.")
             else:
                 for suite_name in sorted(counts):
