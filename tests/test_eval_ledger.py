@@ -507,6 +507,12 @@ class TestCLI(unittest.TestCase):
                 self.assertEqual(main(["verify", ledger_path, "--format", "json"]), 0)
             self.assertTrue(json.loads(out_v.getvalue())["ok"])
 
+    def test_cases_command(self) -> None:
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(main(["cases", str(EXAMPLES / "baseline.json")]), 0)
+        self.assertIn("baseline-removal-snr", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
