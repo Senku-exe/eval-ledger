@@ -2,6 +2,12 @@
 
 All notable changes to **eval-ledger** are documented in this file.
 
+## [0.7.0] - 2026-12-23
+
+### Added
+- `count`, `cases`, `metrics`, `pass-rate`, and `latest` subcommands.
+- `--limit N` on `history`, `--format json` on `verify`/`cases`/`metrics`, and `--version` flag.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added
