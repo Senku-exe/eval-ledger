@@ -71,6 +71,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     ver = sub.add_parser("verify", help="Verify SHA-256 chain integrity of a ledger.")
     ver.add_argument("ledger", help="Path to JSONL ledger file.")
+    ver.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
     val = sub.add_parser("validate", help="Validate one or more run JSON files without recording them.")
     val.add_argument("run_files", nargs="+", help="Paths to run JSON files.")
@@ -188,8 +189,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.command == "verify":
             ok, errors = verify_ledger(args.ledger)
+            entries = load_ledger(args.ledger) if ok else []
+            if args.format == "json":
+                print(json.dumps({"ok": ok, "entries": len(entries), "errors": errors}, indent=2, sort_keys=True))
+                return 0 if ok else 1
             if ok:
-                entries = load_ledger(args.ledger)
                 print(f"OK: verified {len(entries)} chained ledger entr{'y' if len(entries) == 1 else 'ies'}.")
                 return 0
             for err in errors:
