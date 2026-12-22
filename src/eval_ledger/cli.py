@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from . import __version__
 from .core import (
     LedgerError,
     append_ledger,
@@ -40,6 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="eval-ledger",
         description="Zero-dependency deterministic benchmark & eval regression ledger.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     rec = sub.add_parser("record", help="Validate and append a run snapshot to a hash-chained ledger.")
