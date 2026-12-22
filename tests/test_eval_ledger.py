@@ -478,6 +478,14 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("missing baseline case(s)", err.getvalue())
 
+    def test_record_quiet_flag(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger_path = str(Path(tmp) / "quiet.jsonl")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["record", str(EXAMPLES / "baseline.json"), "--ledger", ledger_path, "--quiet"]), 0)
+            self.assertEqual(out.getvalue(), "")
+
 
 if __name__ == "__main__":
     unittest.main()
