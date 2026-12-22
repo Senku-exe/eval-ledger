@@ -513,6 +513,12 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(main(["cases", str(EXAMPLES / "baseline.json")]), 0)
         self.assertIn("baseline-removal-snr", out.getvalue())
 
+    def test_metrics_command(self) -> None:
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(main(["metrics", str(EXAMPLES / "baseline.json")]), 0)
+        self.assertEqual(out.getvalue().strip().splitlines(), ["accuracy", "latency_ms", "rmse"])
+
 
 if __name__ == "__main__":
     unittest.main()
