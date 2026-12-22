@@ -502,6 +502,10 @@ class TestCLI(unittest.TestCase):
             rows = json.loads(out.getvalue())
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["run_id"], "v1.1.0-candidate")
+            out_v = io.StringIO()
+            with redirect_stdout(out_v):
+                self.assertEqual(main(["verify", ledger_path, "--format", "json"]), 0)
+            self.assertTrue(json.loads(out_v.getvalue())["ok"])
 
 
 if __name__ == "__main__":
