@@ -104,6 +104,9 @@ def build_parser() -> argparse.ArgumentParser:
     cases_p = sub.add_parser("cases", help="List sorted case IDs in a run JSON file.")
     cases_p.add_argument("run_file", help="Path to run JSON file.")
 
+    metrics_p = sub.add_parser("metrics", help="List sorted numeric metric names in a run JSON file.")
+    metrics_p.add_argument("run_file", help="Path to run JSON file.")
+
     return parser
 
 
@@ -286,6 +289,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             snap = load_run(args.run_file)
             for cid in sorted(c.case_id for c in snap.cases):
                 print(cid)
+            return 0
+
+        if args.command == "metrics":
+            snap = load_run(args.run_file)
+            for name in sorted(snap.summary_stats()):
+                print(name)
             return 0
 
     except LedgerError as exc:
