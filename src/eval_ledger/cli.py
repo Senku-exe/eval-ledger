@@ -109,6 +109,9 @@ def build_parser() -> argparse.ArgumentParser:
     metrics_p.add_argument("run_file", help="Path to run JSON file.")
     metrics_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
+    pr_p = sub.add_parser("pass-rate", help="Print the pass rate (0.0-1.0) of a run JSON file.")
+    pr_p.add_argument("run_file", help="Path to run JSON file.")
+
     return parser
 
 
@@ -305,6 +308,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 for name in names:
                     print(name)
+            return 0
+
+        if args.command == "pass-rate":
+            snap = load_run(args.run_file)
+            print(f"{snap.pass_rate:.4f}")
             return 0
 
     except LedgerError as exc:
