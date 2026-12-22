@@ -107,6 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     metrics_p = sub.add_parser("metrics", help="List sorted numeric metric names in a run JSON file.")
     metrics_p.add_argument("run_file", help="Path to run JSON file.")
+    metrics_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
     return parser
 
@@ -298,8 +299,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.command == "metrics":
             snap = load_run(args.run_file)
-            for name in sorted(snap.summary_stats()):
-                print(name)
+            names = sorted(snap.summary_stats())
+            if args.format == "json":
+                print(json.dumps(names, indent=2))
+            else:
+                for name in names:
+                    print(name)
             return 0
 
     except LedgerError as exc:
