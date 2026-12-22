@@ -458,6 +458,10 @@ class TestCLI(unittest.TestCase):
                 out.getvalue().strip().splitlines(),
                 ["alpha-bench (1 run)", "speclab-agent-bench (2 runs)"],
             )
+            out_j = io.StringIO()
+            with redirect_stdout(out_j):
+                self.assertEqual(main(["list-suites", ledger_path, "--format", "json"]), 0)
+            self.assertEqual(json.loads(out_j.getvalue()), {"alpha-bench": 1, "speclab-agent-bench": 2})
 
     def test_fail_on_missing_cases_guard(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
