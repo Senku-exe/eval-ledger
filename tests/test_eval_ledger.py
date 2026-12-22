@@ -527,6 +527,12 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(main(["metrics", str(EXAMPLES / "baseline.json"), "--format", "json"]), 0)
         self.assertEqual(json.loads(out_j.getvalue()), ["accuracy", "latency_ms", "rmse"])
 
+    def test_pass_rate_command(self) -> None:
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(main(["pass-rate", str(EXAMPLES / "baseline.json")]), 0)
+        self.assertEqual(out.getvalue().strip(), "0.7500")
+
 
 if __name__ == "__main__":
     unittest.main()
