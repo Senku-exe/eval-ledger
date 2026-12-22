@@ -490,6 +490,19 @@ class TestCLI(unittest.TestCase):
                 self.assertEqual(main(["count", ledger_path]), 0)
             self.assertEqual(out_c.getvalue().strip(), "1")
 
+    def test_history_limit_flag(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger_path = str(Path(tmp) / "lim.jsonl")
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["record", str(EXAMPLES / "baseline.json"), "--ledger", ledger_path]), 0)
+                self.assertEqual(main(["record", str(EXAMPLES / "candidate.json"), "--ledger", ledger_path]), 0)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["history", ledger_path, "--limit", "1", "--format", "json"]), 0)
+            rows = json.loads(out.getvalue())
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["run_id"], "v1.1.0-candidate")
+
 
 if __name__ == "__main__":
     unittest.main()

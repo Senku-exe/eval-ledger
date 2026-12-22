@@ -66,6 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
     hist = sub.add_parser("history", help="Display recorded entries in a ledger.")
     hist.add_argument("ledger", help="Path to JSONL ledger file.")
     hist.add_argument("--suite", default=None, help="Filter ledger entries to a specific suite name.")
+    hist.add_argument("--limit", type=int, default=None, help="Show only the last N ledger entries.")
     hist.add_argument("--format", choices=("table", "markdown", "json", "csv"), default="table", help="Output format.")
 
     ver = sub.add_parser("verify", help="Verify SHA-256 chain integrity of a ledger.")
@@ -172,6 +173,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             entries = load_ledger(args.ledger)
             if args.suite:
                 entries = [e for e in entries if e.suite == args.suite]
+            if args.limit is not None:
+                n = max(0, args.limit)
+                entries = entries[-n:] if n else []
             if args.format == "markdown":
                 print(format_history_markdown(entries))
             elif args.format == "json":
