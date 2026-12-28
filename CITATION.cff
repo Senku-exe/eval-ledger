@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: "eval-ledger"
+message: "If you use eval-ledger in research or benchmarks, please cite it using this metadata."
+type: software
+authors:
+  - given-names: Subrat
+    family-names: Sahu
+    email: subratsahu195@gmail.com
+    orcid: "https://orcid.org/0009-0003-4409-1389"
+repository-code: "https://github.com/Senku-exe/eval-ledger"
+url: "https://senku-exe.github.io/#eval-ledger"
+version: "0.7.0"
+license: MIT
